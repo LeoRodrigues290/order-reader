@@ -1,0 +1,78 @@
+name: order-reader
+
+x-service: &service
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: order-reader
+  # Local passwords only. The database and the storage have no open port outside Docker.
+  environment: &environment
+    DATABASE_URL: postgres://order_reader:order_reader@postgres/order_reader
+    S3_BUCKET: order-reader
+    S3_ENDPOINT: http://s3:9090
+    AWS_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: local
+    AWS_SECRET_ACCESS_KEY: local
+    AI_URL: ${AI_URL:-}
+    AI_KEY: ${AI_KEY:-}
+    AI_MODEL: ${AI_MODEL:-}
+    AI_REASONING_EFFORT: ${AI_REASONING_EFFORT:-}
+    WEBHOOK_URL: ${WEBHOOK_URL:-}
+    WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  init: true
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *service
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:3000/up
+      interval: 3s
+      start_period: 30s
+      start_interval: 1s
+
+  worker:
+    <<: *service
+    command: npm run worker
+    depends_on:
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: order_reader
+      POSTGRES_PASSWORD: order_reader
+      POSTGRES_DB: order_reader
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U order_reader
+      interval: 2s
+      retries: 30
+
+  # A local copy of Amazon S3.
+  s3:
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    volumes:
+      - s3:/s3
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:9090/favicon.ico || curl -fs -o /dev/null http://127.0.0.1:9090/
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:
+  s3:
