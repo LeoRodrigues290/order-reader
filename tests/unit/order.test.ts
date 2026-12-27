@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { samples } from '../../samples/orders.ts';
 import { checkDraft } from '../../src/shared/order.ts';
-import { changedFields, emptyDraft } from '../../src/shared/reading.ts';
+import { changedFields, emptyDraft, withoutItem } from '../../src/shared/reading.ts';
 
 const sample = (file: string) => structuredClone(samples.find((one) => one.file === file)!.expected);
 
@@ -40,4 +40,9 @@ test('the changed fields include added and removed items', () => {
 
     expect(changedFields(before, after)).toEqual(['total', 'items.1.sku', 'items.1.description', 'items.1.quantity', 'items.1.unit_price']);
     expect(changedFields(before, before)).toEqual([]);
+});
+
+test('a removed item takes its data with it', () => {
+    const record = { total: 1, 'items.0.sku': 2, 'items.1.sku': 3, 'items.2.sku': 4 };
+    expect(withoutItem(record, 1)).toEqual({ total: 1, 'items.0.sku': 2, 'items.1.sku': 4 });
 });

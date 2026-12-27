@@ -28,8 +28,17 @@ export async function createApp(): Promise<FastifyInstance> {
         return reply.code(500).send({ message: 'The server had a problem. Try again in a moment.' });
     });
 
+    // There is no login, so another website must not be able to send, approve or reject from the browser of a user.
+    app.addHook('onRequest', async (request, reply) => {
+        const from = request.headers['sec-fetch-site'];
+        if (request.method !== 'GET' && from !== undefined && from !== 'same-origin') {
+            return reply.code(403).send({ message: 'This request came from another website.' });
+        }
+    });
+
     app.addHook('onSend', async (_request, reply) => {
         reply.header('X-Content-Type-Options', 'nosniff');
+        reply.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'");
     });
 
     app.get('/up', async () => {

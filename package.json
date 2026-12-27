@@ -12,13 +12,19 @@
         "worker": "node src/server/worker.ts",
         "build": "vite build",
         "typecheck": "tsc --noEmit",
-        "test": "vitest run"
+        "test": "vitest run --project unit",
+        "test:service": "vitest run --project service",
+        "eval": "node evals/run.ts",
+        "demo:build": "vite build --config demo/vite.config.ts",
+        "demo:preview": "vite preview --config demo/vite.config.ts --port 4175 --strictPort",
+        "demo:test": "playwright test --config demo/playwright.config.ts",
+        "lint": "eslint ."
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1197.0",
         "@fastify/multipart": "^10.1.10",
         "@fastify/static": "^11.0.0",
-        "@fontsource-variable/hanken-grotesk": "^6.0.1",
+        "@fontsource-variable/schibsted-grotesk": "^6.0.1",
         "@tanstack/react-query": "^5.108.11",
         "fastify": "^5.12.10",
         "lucide-react": "^1.96.0",

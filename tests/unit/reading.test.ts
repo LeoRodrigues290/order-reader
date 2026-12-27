@@ -2,14 +2,17 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, test } from 'vitest';
+import { perfectAnswer } from '../../samples/answer.ts';
 import { samples } from '../../samples/orders.ts';
-import { AiError, askAi, readAnswer, type Answer } from '../../src/server/ai.ts';
+import { AiError, askAi } from '../../src/server/ai.ts';
+import { readAnswer, type Answer } from '../../src/server/answer.ts';
 import { readPdf, UnreadablePdf } from '../../src/server/pdf.ts';
 import { lineText } from '../../src/shared/locate.ts';
 import { ITEM_FIELDS, ORDER_FIELDS, type Page } from '../../src/shared/reading.ts';
 
 const open = async (file: string) => readPdf(await readFile(new URL(`../../samples/${file}.pdf`, import.meta.url)));
-const nothing = { ...Object.fromEntries(ORDER_FIELDS.map((field) => [field, null])), items: [] } as unknown as Answer;
+const empty = { text: '', line: 0 };
+const nothing = { ...Object.fromEntries(ORDER_FIELDS.map((field) => [field, empty])), items: [] } as unknown as Answer;
 const lineWith = (pages: Page[], text: string) => pages.flatMap((page) => page.lines).find((line) => lineText(line).includes(text))!.number;
 
 let server: Server | undefined;
@@ -36,6 +39,14 @@ test.each(samples.map((sample) => sample.file))('finds each expected text in %s.
 
     for (const row of rows) expect(text).toContain(row.join(' | '));
     for (const value of [buyer[0], ...details.map((detail) => detail[1])]) expect(text).toContain(value);
+});
+
+test.each(samples)('a perfect answer for $file.pdf gives the expected form', async (sample) => {
+    const pages = await open(sample.file);
+    const reading = readAnswer(perfectAnswer(sample, pages), pages);
+
+    expect(reading.draft).toEqual(sample.expected);
+    expect(Object.keys(reading.refused)).toEqual(Object.keys(sample.unclear ?? {}));
 });
 
 test('line numbers continue on the second page', async () => {
@@ -92,7 +103,7 @@ test('leaves an unclear date empty and says why', async () => {
 
 test('sends the text of the PDF as data and reads the answer', async () => {
     const pages = await open('trick');
-    const item = Object.fromEntries(ITEM_FIELDS.map((field) => [field, null]));
+    const item = Object.fromEntries(ITEM_FIELDS.map((field) => [field, empty]));
     const { url, requests } = await fakeAi(200, JSON.stringify({ ...nothing, items: [item] }));
 
     expect(await askAi({ url, key: 'test', model: 'test', reasoningEffort: undefined }, pages)).toEqual({ ...nothing, items: [item] });

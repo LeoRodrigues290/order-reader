@@ -1,4 +1,4 @@
-import { emptyDraft, type Draft, type DraftItem } from '../src/shared/reading.ts';
+import { emptyDraft, type Draft, type DraftItem, type OrderField } from '../src/shared/reading.ts';
 
 /** Invented purchase orders. Each one has a layout or a problem that real ones have. */
 export interface Sample {
@@ -15,6 +15,8 @@ export interface Sample {
     notes: string[];
     /** What a careful person would type. An empty field means that the PDF is missing it or is not clear. */
     expected: Draft;
+    /** A value that is in the PDF, but can have more than one meaning. */
+    unclear?: Partial<Record<OrderField, string>>;
 }
 
 const SELLER = ['Cable & Port Supply', '410 Harbor Road, Oakland, CA 94607', 'sales@cableport.example'];
@@ -107,6 +109,8 @@ export const samples: Sample[] = [
             order_number: 'OT/2026/117', currency: 'GBP', customer_name: 'Osei Trading Ltd', customer_email: 'grace@oseitrading.example',
             total: '321.00', items: [item('LAMP-LED', 'LED desk lamp', '15', '21.40')],
         }),
+        // March 12 or December 3.
+        unclear: { order_date: '03/12/2026' },
     },
     {
         file: 'wrong-total',

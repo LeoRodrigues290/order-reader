@@ -35,6 +35,16 @@ export function locate(line: Line, text: string, pageRatio = 1): Source | null {
     return null;
 }
 
+/** The first and last word of the column that has this word. */
+export function cellAround(line: Line, index: number, pageRatio = 1): [number, number] {
+    const isColumn = (i: number) => separator(line.words[i]!, line.words[i + 1]!, pageRatio) === COLUMN_MARK;
+    let [first, last] = [index, index];
+    while (first > 0 && !isColumn(first - 1)) first--;
+    while (last < line.words.length - 1 && !isColumn(last)) last++;
+
+    return [first, last];
+}
+
 export function around(boxes: Box[]): Box {
     const x = Math.min(...boxes.map((box) => box.x));
     const y = Math.min(...boxes.map((box) => box.y));

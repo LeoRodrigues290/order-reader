@@ -44,7 +44,7 @@ function table(pdf: PDFKit.PDFDocument, { columns, rows, totals }: Sample, top: 
 
     const row = (cells: string[], font: string) => {
         pdf.font(font);
-        cells.forEach((cell, i) => pdf.text(cell, starts[i]!, y, { width: i === text ? 162 : narrow - 6, align: i > text ? 'right' : 'left', lineBreak: false }));
+        cells.forEach((cell, i) => pdf.text(cell, starts[i], y, { width: i === text ? 162 : narrow - 6, align: i > text ? 'right' : 'left', lineBreak: false }));
         y += 20;
     };
     const header = () => {
