@@ -6,8 +6,8 @@ import { emptyDraft, emptyItem, ITEM_FIELDS, ORDER_FIELDS, type ItemField, type 
 /** An empty text means that the PDF does not have the field. With null in its place, small models answer null for everything. */
 const place = z.strictObject({ text: z.string(), line: z.number() });
 const fields = <T extends string>(names: readonly T[]) => Object.fromEntries(names.map((name) => [name, place])) as Record<T, typeof place>;
-/** What the AI must answer: a place in the PDF for each field. It has no limits, because some AI services are very slow with them. */
-export const answerSchema = z.strictObject({ items: z.array(z.strictObject(fields(ITEM_FIELDS))), ...fields(ORDER_FIELDS) });
+/** What the AI must answer: a place in the PDF for each field. The items come last, because a small model finds the fields of the order better at the start. */
+export const answerSchema = z.strictObject({ ...fields(ORDER_FIELDS), items: z.array(z.strictObject(fields(ITEM_FIELDS))) });
 
 export type Answer = z.infer<typeof answerSchema>;
 

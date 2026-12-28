@@ -5,7 +5,7 @@ import type { Order } from '../shared/order.ts';
 export class Refused extends Error {}
 
 /**
- * Sends an approved order in the format of https://github.com/LeoRodrigues290/order-bridge.
+ * Sends an approved order. The names of the fields and the signature are the same as in https://github.com/LeoRodrigues290/order-bridge.
  * The same order can arrive twice, for example after a lost answer, so the other system must check the order number.
  */
 export async function sendOrder(webhook: { url: string; secret: string }, order: Order): Promise<void> {

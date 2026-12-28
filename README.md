@@ -53,7 +53,7 @@ If the AI fails three times, the person gets the empty form and a message.
 
 ### Connect the other system
 
-Set `WEBHOOK_URL` and `WEBHOOK_SECRET`. Approved orders go there in the format of [order-bridge](https://github.com/LeoRodrigues290/order-bridge), my other project, with a signature. The worker tries again when the other system is not available. If it refuses the order, the page shows it, and a person can send it again.
+Set `WEBHOOK_URL` and `WEBHOOK_SECRET`. Approved orders go there as JSON, with a signature. [order-bridge](https://github.com/LeoRodrigues290/order-bridge), my other project, can receive them. The worker tries again when the other system is not available. If it refuses the order, the page shows it, and a person can send it again.
 
 ## Measure an AI
 
@@ -63,7 +63,7 @@ Set `WEBHOOK_URL` and `WEBHOOK_SECRET`. Approved orders go there in the format o
 AI_URL=... AI_KEY=... AI_MODEL=... npm run eval
 ```
 
-It counts empty and wrong fields separately, because an empty field costs some seconds, and a wrong one can become a wrong order.
+It counts empty and wrong fields separately, because an empty field costs some seconds, and a wrong one can become a wrong order. See the [first results](docs/ai-evaluation.md).
 
 ## Decisions
 
@@ -90,6 +90,7 @@ npm run demo:build && npm run demo:test           # the page in a browser, with 
 - It reads PDFs with text. It does not read scans or photos.
 - There is no login. Docker opens the page only on your computer. Before you put it on a network, add a login.
 - It knows four currencies: USD, EUR, GBP and BRL. Discounts are not supported.
+- order-bridge does not know shipping and tax yet, so its simulated ERP refuses orders that have them. It also refuses order numbers with a slash.
 - I did not run it on AWS yet.
 
 ## License
