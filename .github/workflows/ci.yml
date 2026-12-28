@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Code and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm audit
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  service:
+    name: Service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: docker compose -f compose.test.yml up -d --wait
+      - run: npm run test:service
+
+  start:
+    name: Start from a fresh clone
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The same command as in the README.
+      - run: docker compose up -d --wait
+      - name: Send a PDF and wait for the worker
+        run: |
+          curl --fail --silent --show-error -F "file=@samples/simple.pdf" http://localhost:3000/api/documents
+          timeout 30 sh -c 'until curl --fail --silent http://localhost:3000/api/documents | grep "\"status\":\"review\""; do sleep 1; done'
+      - if: failure()
+        run: docker compose logs

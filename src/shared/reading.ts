@@ -107,3 +107,14 @@ export function changedFields(before: Draft, after: Draft): string[] {
 
     return changed;
 }
+
+/** Removes the data of one item from a record with keys like "items.0.sku", and moves the next ones up. */
+export function withoutItem<T>(record: Record<string, T>, removed: number): Record<string, T> {
+    return Object.fromEntries(
+        Object.entries(record).flatMap(([key, value]) => {
+            const [group, index, field] = key.split('.');
+            if (group !== 'items' || Number(index) < removed) return [[key, value]];
+            return Number(index) === removed ? [] : [[`items.${Number(index) - 1}.${field}`, value]];
+        }),
+    );
+}

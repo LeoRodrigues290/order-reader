@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { checkDraft, type Order } from '../shared/order.ts';
 import { changedFields, emptyDraft, type DocumentDetail, type DocumentSummary, type Draft, type Reading } from '../shared/reading.ts';
-import { AiError, askAi, isAiOn, readAnswer } from './ai.ts';
+import { AiError, askAi, isAiOn } from './ai.ts';
+import { readAnswer } from './answer.ts';
 import { config } from './config.ts';
 import { addJob, DELIVER_QUEUE, pool, READ_QUEUE, transaction } from './db.ts';
 import { readPdf, UnreadablePdf } from './pdf.ts';
@@ -22,7 +23,10 @@ export async function addDocument(fileName: string, content: Buffer): Promise<{ 
     const id = crypto.randomUUID();
 
     const existing = await pool.query<{ id: string }>('SELECT id FROM documents WHERE sha256 = $1', [sha256]);
-    if (existing.rows[0]) return { id: existing.rows[0].id, isNew: false };
+    if (existing.rows[0]) {
+        await readAgain(existing.rows[0].id);
+        return { id: existing.rows[0].id, isNew: false };
+    }
 
     // First the file, so a document in the database always has one.
     await saveFile(fileKey(id), content);
@@ -38,6 +42,14 @@ export async function addDocument(fileName: string, content: Buffer): Promise<{ 
         }
         await addJob(client, READ_QUEUE, id);
         return { id, isNew: true };
+    });
+}
+
+/** A file that the service could not read gets a new chance when someone sends it again. */
+async function readAgain(id: string): Promise<void> {
+    await transaction(async (client) => {
+        const { rowCount } = await client.query("UPDATE documents SET status = 'reading', note = NULL WHERE id = $1 AND status = 'unreadable'", [id]);
+        if (rowCount) await addJob(client, READ_QUEUE, id);
     });
 }
 
@@ -75,8 +87,10 @@ export async function readDocument(id: string, isLastTry: boolean): Promise<void
     try {
         pages = await readPdf(await loadFile(fileKey(id)));
     } catch (error) {
-        if (!(error instanceof UnreadablePdf)) throw error;
-        await pool.query("UPDATE documents SET status = 'unreadable', note = $2 WHERE id = $1 AND status = 'reading'", [id, error.message]);
+        if (!(error instanceof UnreadablePdf) && !isLastTry) throw error;
+        if (!(error instanceof UnreadablePdf)) console.error(error);
+        const note = error instanceof UnreadablePdf ? error.message : 'The service had a problem with this file. Send it again.';
+        await pool.query("UPDATE documents SET status = 'unreadable', note = $2 WHERE id = $1 AND status = 'reading'", [id, note]);
         return;
     }
 

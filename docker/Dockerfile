@@ -7,4 +7,4 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 USER node
-CMD ["npm", "start"]
+CMD ["node", "src/server/main.ts"]
